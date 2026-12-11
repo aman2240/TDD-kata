@@ -18,6 +18,6 @@ services:
       - key: JWT_EXPIRES_IN
         value: 1d
       - key: CORS_ORIGIN
-        sync: false
+        value: https://eventfronte.netlify.app
       - key: DNS_SERVERS
         value: 8.8.8.8,8.8.4.4,1.1.1.1

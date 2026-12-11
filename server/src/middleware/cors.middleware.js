@@ -1,11 +1,19 @@
 const cors = require('cors');
 
+function normalizeOrigin(origin) {
+  return typeof origin === 'string' ? origin.trim().replace(/\/+$/, '') : origin;
+}
+
 function isOriginAllowed(origin, allowedOrigins) {
   if (!origin) {
     return false;
   }
 
-  return allowedOrigins.includes('*') || allowedOrigins.includes(origin);
+  const normalizedOrigin = normalizeOrigin(origin);
+
+  return allowedOrigins.some(
+    (allowed) => allowed === '*' || normalizeOrigin(allowed) === normalizedOrigin
+  );
 }
 
 function createCorsMiddleware(allowedOrigins) {
@@ -19,4 +27,4 @@ function createCorsMiddleware(allowedOrigins) {
   });
 }
 
-module.exports = { isOriginAllowed, createCorsMiddleware };
+module.exports = { normalizeOrigin, isOriginAllowed, createCorsMiddleware };

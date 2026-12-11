@@ -18,6 +18,24 @@ describe('cors', () => {
     expect(isOriginAllowed(undefined, ['*'])).toBe(false);
   });
 
+  it('ignores trailing slashes when matching origins', () => {
+    expect(
+      isOriginAllowed('https://eventfronte.netlify.app', [
+        'https://eventfronte.netlify.app/',
+      ])
+    ).toBe(true);
+    expect(
+      isOriginAllowed('https://eventfronte.netlify.app/', [
+        'https://eventfronte.netlify.app',
+      ])
+    ).toBe(true);
+    expect(
+      isOriginAllowed('https://eventfronte.netlify.app.evil.com', [
+        'https://eventfronte.netlify.app/',
+      ])
+    ).toBe(false);
+  });
+
   it('allows a configured origin', async () => {
     const response = await request(app)
       .get('/api/health')
