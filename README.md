@@ -2,6 +2,10 @@
 
 Full-stack Event Ticket Booking System (Incubyte assessment), built feature by feature with strict TDD.
 
+# URL
+frontend- https://eventfronte.netlify.app/
+backend- https://tdd-kata-fxwz.onrender.com  (plase start the backend first as it is deployed on render and render sleeps after ever 5 minutes of inactivity)
+
 ## Stack
 
 - Backend: Node.js, Express, MongoDB Atlas (no in-memory databases), written in plain CommonJS JavaScript
