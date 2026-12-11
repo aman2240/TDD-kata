@@ -121,7 +121,128 @@ returns `409`.
 Dates are displayed as `DD-MM-YYYY`. Date fields accept manual entry in `DD-MM-YYYY`,
 `DD/MM/YYYY`, `YYYY-MM-DD`, or `YYYYMMDD`, normalize on blur, and send ISO dates to the API.
 
+### Frontend environment
+
+The client reads `VITE_API_BASE_URL` at build time:
+
+- Empty (default) — requests go to relative `/api`, which the Vite dev server proxies to
+  `http://localhost:4000`.
+- Set to your deployed API URL — required for the split deployment, for example
+  `VITE_API_BASE_URL=https://event-ticket-api.onrender.com`.
+
+Copy `client/.env.example` to `client/.env` for local overrides. Vite only exposes variables
+prefixed with `VITE_`.
+
+## Deployment
+
+The app is set up for a split deployment: the API on Render and the static SPA on Vercel or Netlify.
+
+```
+Browser ──> Vercel/Netlify (React SPA) ──fetch──> Render (Express API) ──> MongoDB Atlas
+```
+
+### 1. Backend on Render
+
+A `render.yaml` blueprint is included at the repo root.
+
+1. Push the repo to GitHub.
+2. In Render, choose **New → Blueprint** and point it at this repository. Render reads
+   `render.yaml` and creates a Node web service rooted at `server/`.
+3. Set the secret environment variables in the Render dashboard:
+
+   | Variable | Value |
+   | --- | --- |
+   | `MONGODB_URI` | Atlas connection string for `event_ticket_db` |
+   | `JWT_SECRET` | long random string |
+   | `CORS_ORIGIN` | deployed frontend origin(s), comma-separated |
+   | `JWT_EXPIRES_IN` | optional, defaults to `1d` |
+   | `DNS_SERVERS` | optional, defaults to `8.8.8.8,8.8.4.4,1.1.1.1` |
+
+   `NODE_ENV=production` and `DNS_SERVERS` are pre-filled by the blueprint.
+4. The service builds with `npm ci` and starts with `npm start`. Health checks use
+   `GET /api/health`.
+5. In Atlas, allow Render's outbound IPs (or `0.0.0.0/0`) in **Network Access**.
+6. Run the one-time setup against the production database from your machine (or a Render shell):
+
+   ```bash
+   cd server
+   MONGODB_URI="<atlas-uri>" JWT_SECRET="<secret>" npm run migrate
+   MONGODB_URI="<atlas-uri>" JWT_SECRET="<secret>" npm run seed
+   ```
+
+   On Windows PowerShell, set them with `$env:MONGODB_URI=...` first.
+
+### 2. Frontend on Vercel
+
+1. Import the repository in Vercel.
+2. Set **Root Directory** to `client`. `client/vercel.json` sets the Vite framework, build command,
+   output directory, and SPA rewrites.
+3. Add the environment variable `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`.
+4. Deploy.
+
+### 3. Frontend on Netlify (alternative)
+
+1. Import the repository in Netlify. The root `netlify.toml` sets base `client`, build
+   `npm run build`, publish `dist`, and the SPA redirect.
+2. Add `VITE_API_BASE_URL=https://<your-render-service>.onrender.com` under
+   **Site configuration → Environment variables**.
+3. Deploy.
+
+### CORS
+
+The API only returns CORS headers for origins listed in `CORS_ORIGIN` (comma-separated). Set it to
+your deployed frontend origin(s), for example
+`CORS_ORIGIN=https://your-app.vercel.app,https://your-app.netlify.app`. Use `*` only for a public,
+credential-free API.
+
+## End-to-end verification
+
+Run a manual end-to-end pass against a local (or Atlas) database:
+
+1. Start the backend:
+
+   ```bash
+   cd server
+   npm run migrate
+   npm run seed
+   npm run dev
+   ```
+
+2. Start the frontend in another terminal:
+
+   ```bash
+   cd client
+   npm run dev
+   ```
+
+3. In the browser at `http://localhost:5173`:
+   - Register a new account and confirm you are redirected to the events dashboard.
+   - Confirm the seeded placeholder events appear, then search and filter by date/price.
+   - Open an event, book tickets, and confirm the seat count decreases.
+   - Open **My Bookings**, confirm the booking appears with the correct total, and cancel it.
+   - Log in as an admin, create an event, edit it, add seats, then delete it.
+
+The Jest and Vitest suites already cover these flows at the API and component level, so the manual
+pass is a final check of the wired-up stack.
+
+## Full test suite
+
+```bash
+# Backend (Jest, integration tests against MongoDB)
+cd server
+npm test
+
+# Frontend (Vitest + Testing Library)
+cd client
+npm test
+npm run lint
+npm run build
+```
+
+The server suite requires `TEST_MONGODB_URI` pointing at a database whose name contains `test`;
+collections in that database are dropped before and after the run.
+
 ## Development workflow
 
-One feature at a time, strict TDD (red-green-refactor), tests before implementation, conventional
-commit, then push and wait for the next instruction.
+One feature at a time, strict TDD (red-green-refactor), tests before implementation, simple commit,
+then push and wait for the next instruction.
