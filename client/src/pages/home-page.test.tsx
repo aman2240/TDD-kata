@@ -138,7 +138,7 @@ describe('HomePage', () => {
     expect(await screen.findByText(/no events found/i)).toBeInTheDocument()
   })
 
-  it('accepts manually typed dates and normalizes them to YYYY-MM-DD', async () => {
+  it('accepts manually typed dates and normalizes them to DD-MM-YYYY', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ events: [] }))
 
     renderApp(['/'])
@@ -150,12 +150,35 @@ describe('HomePage', () => {
 
     fireEvent.change(from, { target: { value: '01/02/2027' } })
     fireEvent.blur(from)
-    expect(from).toHaveValue('2027-02-01')
+    expect(from).toHaveValue('01-02-2027')
 
     const to = screen.getByLabelText('To')
     fireEvent.change(to, { target: { value: '20270228' } })
     fireEvent.blur(to)
-    expect(to).toHaveValue('2027-02-28')
+    expect(to).toHaveValue('28-02-2027')
+  })
+
+  it('sends normalized ISO dates to the API for DD-MM-YYYY input', async () => {
+    const user = userEvent.setup()
+
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ events: [] }))
+      .mockResolvedValueOnce(jsonResponse({ events: [] }))
+
+    renderApp(['/'])
+
+    await screen.findByText(/no events found/i)
+
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '31-12-2027' } })
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '15-01-2028' } })
+    await user.click(screen.getByRole('button', { name: /search events/i }))
+
+    const searchCall = fetchMock.mock.calls.find(([url]) => String(url).includes('/search'))
+    expect(searchCall).toBeDefined()
+
+    const params = new URL(String(searchCall![0]), 'http://localhost').searchParams
+    expect(params.get('from')).toBe('2027-12-31')
+    expect(params.get('to')).toBe('2028-01-15')
   })
 
   it('rejects an impossible date instead of searching', async () => {

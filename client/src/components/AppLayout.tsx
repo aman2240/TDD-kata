@@ -22,6 +22,11 @@ export function AppLayout() {
 
             {user ? (
               <div className="flex flex-wrap items-center gap-3">
+                {isAdmin ? (
+                  <Link className="transition hover:text-white" to="/admin">
+                    Manage events
+                  </Link>
+                ) : null}
                 <Link className="transition hover:text-white" to="/bookings">
                   My bookings
                 </Link>

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { EventCard } from '../components/EventCard'
 import { apiRequest } from '../lib/api'
-import { normalizeDateInput } from '../lib/date-input'
+import { dateInputToApiValue, normalizeDateInput } from '../lib/date-input'
 import type { EventsResponse, TicketEvent } from '../types/api'
 
 interface Filters {
@@ -32,7 +32,8 @@ function buildSearchPath(filters: Filters): string {
   const params = new URLSearchParams()
 
   for (const [key, value] of Object.entries(filters)) {
-    const trimmed = value.trim()
+    const raw = key === 'from' || key === 'to' ? dateInputToApiValue(value) : value
+    const trimmed = raw.trim()
 
     if (trimmed) {
       params.set(key, trimmed)
@@ -203,9 +204,9 @@ export function HomePage() {
               onChange={(event) => updateFilter('from', event.target.value)}
               onBlur={() => handleDateBlur('from')}
               className={inputClassName}
-              placeholder="YYYY-MM-DD"
+              placeholder="DD-MM-YYYY"
             />
-            <p className="text-[11px] text-slate-500">YYYY-MM-DD or DD/MM/YYYY</p>
+            <p className="text-[11px] text-slate-500">DD-MM-YYYY (or DD/MM/YYYY)</p>
           </div>
 
           <div className="space-y-2">
@@ -220,9 +221,9 @@ export function HomePage() {
               onChange={(event) => updateFilter('to', event.target.value)}
               onBlur={() => handleDateBlur('to')}
               className={inputClassName}
-              placeholder="YYYY-MM-DD"
+              placeholder="DD-MM-YYYY"
             />
-            <p className="text-[11px] text-slate-500">YYYY-MM-DD or DD/MM/YYYY</p>
+            <p className="text-[11px] text-slate-500">DD-MM-YYYY (or DD/MM/YYYY)</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">

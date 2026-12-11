@@ -17,11 +17,11 @@ function pad(value: number): string {
 }
 
 function formatDate(year: number, month: number, day: number): string {
-  return `${year}-${pad(month)}-${pad(day)}`
+  return `${pad(day)}-${pad(month)}-${year}`
 }
 
 /**
- * Normalizes a manually typed date into YYYY-MM-DD. Accepts:
+ * Normalizes a manually typed date into DD-MM-YYYY. Accepts:
  * - 2027-01-31, 2027/1/31, 2027.01.31
  * - 20270131
  * - 31/01/2027, 31-01-2027, 31.01.2027
@@ -66,4 +66,18 @@ export function normalizeDateInput(raw: string): string | null {
   }
 
   return null
+}
+
+/**
+ * Converts a canonical DD-MM-YYYY input value into the ISO date (YYYY-MM-DD)
+ * expected by the API. Blank or unrecognized values are returned unchanged.
+ */
+export function dateInputToApiValue(value: string): string {
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value.trim())
+
+  if (!match) {
+    return value.trim()
+  }
+
+  return `${match[3]}-${match[2]}-${match[1]}`
 }

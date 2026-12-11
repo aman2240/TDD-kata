@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/AppLayout'
-import { RequireAuth } from './components/ProtectedRoute'
+import { RequireAdmin, RequireAuth } from './components/ProtectedRoute'
+import { AdminPage } from './pages/AdminPage'
 import { EventDetailPage } from './pages/EventDetailPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -20,6 +21,14 @@ function App() {
             <RequireAuth>
               <MyBookingsPage />
             </RequireAuth>
+          }
+        />
+        <Route
+          path="admin"
+          element={
+            <RequireAdmin>
+              <AdminPage />
+            </RequireAdmin>
           }
         />
         <Route path="login" element={<LoginPage />} />

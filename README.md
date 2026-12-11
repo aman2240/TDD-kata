@@ -102,6 +102,9 @@ returns `409`.
 5. `npm run build` — production build
 6. `npm run lint` — lint the client
 
+Dates are displayed as `DD-MM-YYYY`. Date fields accept manual entry in `DD-MM-YYYY`,
+`DD/MM/YYYY`, `YYYY-MM-DD`, or `YYYYMMDD`, normalize on blur, and send ISO dates to the API.
+
 ## Development workflow
 
 One feature at a time, strict TDD (red-green-refactor), tests before implementation, conventional
