@@ -59,6 +59,7 @@ cancelling bookings when a user or event is removed) is handled at the applicati
 - `POST /api/auth/login` — verify credentials and return a JWT
 - `POST /api/events` — create an event (admin token required)
 - `GET /api/events` — list upcoming events ordered by date
+- `GET /api/events/:id` — fetch a single event by id, including events that have started
 - `GET /api/events/search` — search events with optional filters
 - `PUT /api/events/:id` — update an event (admin token required)
 - `DELETE /api/events/:id` — delete an event and its bookings (admin token required)
@@ -96,9 +97,10 @@ returns `409`.
 
 1. `cd client`
 2. `npm install`
-3. `npm run dev`
-4. `npm run build` — production build
-5. `npm run lint` — lint the client
+3. `npm run dev` — start the Vite dev server (proxies `/api` to `http://localhost:4000`)
+4. `npm test` — run the Vitest suite
+5. `npm run build` — production build
+6. `npm run lint` — lint the client
 
 ## Development workflow
 

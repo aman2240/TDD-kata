@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { formatEventDate, formatPrice } from '../lib/format'
 import type { TicketEvent } from '../types/api'
 
@@ -14,7 +15,11 @@ export function EventCard({ event }: { event: TicketEvent }) {
       </div>
 
       <div className="space-y-2">
-        <h2 className="text-xl font-semibold tracking-tight text-white">{event.name}</h2>
+        <Link to={`/events/${event.id}`} className="group">
+          <h2 className="text-xl font-semibold tracking-tight text-white transition group-hover:text-indigo-200">
+            {event.name}
+          </h2>
+        </Link>
         <p className="text-sm text-slate-400">{event.venue}</p>
         <p className="text-sm font-medium text-indigo-300">{formatEventDate(event.event_date)}</p>
       </div>

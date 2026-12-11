@@ -4,6 +4,7 @@ import {
   addEventSeats,
   createEvent,
   deleteEvent,
+  getEventById,
   listUpcomingEvents,
   searchEvents,
   updateEvent,
@@ -25,6 +26,15 @@ eventRouter.get('/', async (_req, res, next) => {
   try {
     const events = await listUpcomingEvents();
     res.status(200).json({ events });
+  } catch (error) {
+    next(error);
+  }
+});
+
+eventRouter.get('/:id', async (req, res, next) => {
+  try {
+    const event = await getEventById(req.params.id);
+    res.status(200).json({ event });
   } catch (error) {
     next(error);
   }

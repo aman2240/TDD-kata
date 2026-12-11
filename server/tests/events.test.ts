@@ -192,6 +192,34 @@ describe('GET /api/events', () => {
   });
 });
 
+describe('GET /api/events/:id', () => {
+  it('returns a single event by id, even when it has already started', async () => {
+    const created = await createEvent({ name: 'Detail Event', event_date: pastDate(1) });
+
+    const response = await request(app).get(`/api/events/${created.body.event.id}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.event).toMatchObject({
+      id: created.body.event.id,
+      name: 'Detail Event',
+    });
+  });
+
+  it('returns 404 for an unknown event id', async () => {
+    const response = await request(app).get(`/api/events/${new ObjectId().toHexString()}`);
+
+    expect(response.status).toBe(404);
+    expect(response.body.error).toMatch(/not found/i);
+  });
+
+  it('returns 400 for a malformed event id', async () => {
+    const response = await request(app).get('/api/events/not-an-id');
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(/invalid/i);
+  });
+});
+
 describe('GET /api/events/search', () => {
   async function seedSearchEvents() {
     await createEvent({

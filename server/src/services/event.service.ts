@@ -272,6 +272,17 @@ export async function listUpcomingEvents(): Promise<PublicEvent[]> {
   return docs.map(toPublicEvent);
 }
 
+export async function getEventById(id: string): Promise<PublicEvent> {
+  const eventId = parseObjectId(id);
+  const event = await getDb().collection<EventDocument>('events').findOne({ _id: eventId });
+
+  if (!event) {
+    throw new HttpError('Event not found.', 404);
+  }
+
+  return toPublicEvent(event);
+}
+
 export async function searchEvents(query: unknown): Promise<PublicEvent[]> {
   const parsed = parseSearch(query);
   const filter: Filter<EventDocument> = {};

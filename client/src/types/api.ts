@@ -28,3 +28,25 @@ export interface TicketEvent {
 export interface EventsResponse {
   events: TicketEvent[]
 }
+
+export type BookingEventSummary = Omit<TicketEvent, 'created_at'>
+
+export type BookingStatus = 'confirmed' | 'cancelled'
+
+export interface Booking {
+  id: string
+  event: BookingEventSummary
+  ticket_count: number
+  total_price: number
+  status: BookingStatus
+  booked_at: string
+  cancelled_at?: string
+}
+
+export interface BookingResponse {
+  booking: Booking
+}
+
+export interface BookingsResponse {
+  bookings: Booking[]
+}

@@ -88,7 +88,7 @@ describe('HomePage', () => {
     const searchCall = fetchMock.mock.calls.find(([url]) => String(url).includes('/search'))
     expect(searchCall).toBeDefined()
 
-    const params = new URL(String(searchCall![0])).searchParams
+    const params = new URL(String(searchCall![0]), 'http://localhost').searchParams
     expect(params.get('name')).toBe('jazz')
     expect(params.get('venue')).toBe('blue note')
     expect(params.get('category')).toBe('Music')
