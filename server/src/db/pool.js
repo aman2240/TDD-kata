@@ -1,4 +1,9 @@
 const { MongoClient } = require('mongodb');
+const { configureDnsServers } = require('./dns');
+
+// Node's bundled resolver can fail SRV lookups for mongodb+srv:// Atlas URIs
+// on some networks. Point it at reliable public resolvers before connecting.
+configureDnsServers();
 
 const DEFAULT_DATABASE_NAME = 'event_ticket_db';
 

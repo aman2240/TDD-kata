@@ -1,11 +1,8 @@
 const express = require('express');
-const dns = require('dns');
 const { HttpError } = require('./errors/http-error');
 const { authRouter } = require('./routes/auth.routes');
 const { bookingRouter } = require('./routes/booking.routes');
 const { eventRouter } = require('./routes/event.routes');
-
-dns.setServers(['8.8.8.8', '8.8.4.4', '1.1.1.1']);
 
 function createApp() {
   const app = express();

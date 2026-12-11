@@ -43,6 +43,21 @@ prompts/                AI conversation exports, saved exactly as received
 The test suite refuses to run against a database whose name does not contain `test`, and it
 drops the collections in that test database before and after each run.
 
+### Troubleshooting Atlas connections
+
+If `mongodb+srv://` fails with `querySrv ECONNREFUSED`, Node's bundled resolver cannot reach a
+DNS server that answers SRV queries. The server points Node at public resolvers
+(`8.8.8.8,8.8.4.4,1.1.1.1`) by default. To use different resolvers, set `DNS_SERVERS`
+(comma-separated) before starting any command:
+
+```bash
+# macOS / Linux
+DNS_SERVERS=1.1.1.1,8.8.8.8 npm run seed
+
+# Windows PowerShell
+$env:DNS_SERVERS='1.1.1.1,8.8.8.8'; npm run seed
+```
+
 ## Database schema (MongoDB collections)
 
 - **users** — `email` (unique), `password_hash`, `role` (`customer`/`admin`), `created_at`
