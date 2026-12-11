@@ -1,8 +1,35 @@
-node_modules
-dist
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+*.tsbuildinfo
+client/.vite/
+
+# Environment files — never commit secrets
 .env
+.env.*
+!.env.example
+!.env.*.example
+
+# Test and coverage output
+coverage/
+
+# Logs
 *.log
-coverage
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor and OS files
 .DS_Store
-client/dist
-client/.vite
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Deployment CLI caches
+.vercel/
+.netlify/
