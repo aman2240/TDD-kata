@@ -137,4 +137,43 @@ describe('HomePage', () => {
 
     expect(await screen.findByText(/no events found/i)).toBeInTheDocument()
   })
+
+  it('accepts manually typed dates and normalizes them to YYYY-MM-DD', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ events: [] }))
+
+    renderApp(['/'])
+
+    await screen.findByText(/no events found/i)
+
+    const from = screen.getByLabelText('From')
+    expect(from).not.toHaveAttribute('type', 'date')
+
+    fireEvent.change(from, { target: { value: '01/02/2027' } })
+    fireEvent.blur(from)
+    expect(from).toHaveValue('2027-02-01')
+
+    const to = screen.getByLabelText('To')
+    fireEvent.change(to, { target: { value: '20270228' } })
+    fireEvent.blur(to)
+    expect(to).toHaveValue('2027-02-28')
+  })
+
+  it('rejects an impossible date instead of searching', async () => {
+    const user = userEvent.setup()
+    fetchMock.mockResolvedValueOnce(jsonResponse({ events: [] }))
+
+    renderApp(['/'])
+
+    await screen.findByText(/no events found/i)
+
+    const from = screen.getByLabelText('From')
+    fireEvent.change(from, { target: { value: '31/02/2027' } })
+    fireEvent.blur(from)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/valid date/i)
+
+    await user.click(screen.getByRole('button', { name: /search events/i }))
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
 })

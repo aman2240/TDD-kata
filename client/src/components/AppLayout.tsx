@@ -22,6 +22,9 @@ export function AppLayout() {
 
             {user ? (
               <div className="flex flex-wrap items-center gap-3">
+                <Link className="transition hover:text-white" to="/bookings">
+                  My bookings
+                </Link>
                 <span className="hidden items-center gap-2 text-xs text-slate-400 sm:flex">
                   {user.email}
                   {isAdmin ? (

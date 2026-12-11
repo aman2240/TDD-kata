@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { EventCard } from '../components/EventCard'
 import { apiRequest } from '../lib/api'
+import { normalizeDateInput } from '../lib/date-input'
 import type { EventsResponse, TicketEvent } from '../types/api'
 
 interface Filters {
@@ -52,6 +53,7 @@ export function HomePage() {
   const [events, setEvents] = useState<TicketEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [dateError, setDateError] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -98,11 +100,37 @@ export function HomePage() {
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    await loadEvents(buildSearchPath(filters))
+
+    const from = normalizeDateInput(filters.from)
+    const to = normalizeDateInput(filters.to)
+
+    if (from === null || to === null) {
+      setDateError('Enter a valid date like 2027-01-31 or 31/01/2027.')
+      return
+    }
+
+    setDateError(null)
+
+    const normalizedFilters = { ...filters, from, to }
+    setFilters(normalizedFilters)
+    await loadEvents(buildSearchPath(normalizedFilters))
+  }
+
+  function handleDateBlur(key: 'from' | 'to') {
+    const normalized = normalizeDateInput(filters[key])
+
+    if (normalized === null) {
+      setDateError('Enter a valid date like 2027-01-31 or 31/01/2027.')
+      return
+    }
+
+    setDateError(null)
+    updateFilter(key, normalized)
   }
 
   async function handleReset() {
     setFilters(emptyFilters)
+    setDateError(null)
     await loadEvents('/api/events')
   }
 
@@ -169,11 +197,15 @@ export function HomePage() {
             </label>
             <input
               id="filter-from"
-              type="date"
+              type="text"
+              inputMode="text"
               value={filters.from}
               onChange={(event) => updateFilter('from', event.target.value)}
+              onBlur={() => handleDateBlur('from')}
               className={inputClassName}
+              placeholder="YYYY-MM-DD"
             />
+            <p className="text-[11px] text-slate-500">YYYY-MM-DD or DD/MM/YYYY</p>
           </div>
 
           <div className="space-y-2">
@@ -182,11 +214,15 @@ export function HomePage() {
             </label>
             <input
               id="filter-to"
-              type="date"
+              type="text"
+              inputMode="text"
               value={filters.to}
               onChange={(event) => updateFilter('to', event.target.value)}
+              onBlur={() => handleDateBlur('to')}
               className={inputClassName}
+              placeholder="YYYY-MM-DD"
             />
+            <p className="text-[11px] text-slate-500">YYYY-MM-DD or DD/MM/YYYY</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -220,6 +256,15 @@ export function HomePage() {
             </div>
           </div>
         </div>
+
+        {dateError ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-200"
+          >
+            {dateError}
+          </p>
+        ) : null}
 
         <div className="flex flex-wrap items-center gap-3">
           <button
