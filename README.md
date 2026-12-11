@@ -55,6 +55,13 @@ cancelling bookings when a user or event is removed) is handled at the applicati
 ## API
 
 - `GET /api/health` — health check
+- `POST /api/auth/register` — create a customer account, hash the password, and return a JWT
+- `POST /api/auth/login` — verify credentials and return a JWT
+
+Both auth endpoints accept `{ "email": "...", "password": "..." }`. Registration requires a valid
+email and a password of at least 8 characters. Public registration always creates a `customer`
+account; admin accounts are provisioned separately. Tokens are signed with `JWT_SECRET` and expire
+after `JWT_EXPIRES_IN` (default `1d`).
 
 ## Scripts (server)
 

@@ -1,4 +1,6 @@
-import express, { type Express } from 'express';
+import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+import { authRouter } from './routes/auth.routes';
+import { AuthError } from './services/auth.service';
 
 export function createApp(): Express {
   const app = express();
@@ -7,6 +9,27 @@ export function createApp(): Express {
 
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok' });
+  });
+
+  app.use('/api/auth', authRouter);
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Not found.' });
+  });
+
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (error instanceof AuthError) {
+      res.status(error.statusCode).json({ error: error.message });
+      return;
+    }
+
+    if (error instanceof SyntaxError) {
+      res.status(400).json({ error: 'Invalid JSON body.' });
+      return;
+    }
+
+    console.error(error);
+    res.status(500).json({ error: 'Internal server error.' });
   });
 
   return app;
