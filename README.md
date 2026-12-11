@@ -36,8 +36,9 @@ prompts/                AI conversation exports, saved exactly as received
    - `event_ticket_test` (test suite)
 4. `npm install`
 5. `npm run migrate` — creates collections with validators and indexes
-6. `npm run dev` — start the API on `http://localhost:4000`
-7. `npm test` — runs the Jest integration tests against `TEST_MONGODB_URI`
+6. `npm run seed` — adds a set of placeholder upcoming events (safe to run more than once)
+7. `npm run dev` — start the API on `http://localhost:4000`
+8. `npm test` — runs the Jest integration tests against `TEST_MONGODB_URI`
 
 The test suite refuses to run against a database whose name does not contain `test`, and it
 drops the collections in that test database before and after each run.
@@ -91,6 +92,7 @@ returns `409`.
 - `npm start` — run the server directly with Node.js
 - `npm test` — run Jest
 - `npm run migrate` — create collections, validators, and indexes
+- `npm run seed` — insert placeholder events (skips codes that already exist)
 
 ## Frontend setup
 
