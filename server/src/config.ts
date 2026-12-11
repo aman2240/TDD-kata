@@ -1,8 +1,10 @@
+import path from 'path';
 import dotenv from 'dotenv';
 
-dotenv.config();
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
-const required = ['DATABASE_URL', 'TEST_DATABASE_URL', 'JWT_SECRET'];
+const required = ['MONGODB_URI', 'TEST_MONGODB_URI', 'JWT_SECRET'] as const;
+
 for (const name of required) {
   if (!process.env[name]) {
     throw new Error(`Missing required environment variable: ${name}`);
@@ -11,8 +13,8 @@ for (const name of required) {
 
 export const config = {
   port: Number(process.env.PORT) || 4000,
-  databaseUrl: process.env.DATABASE_URL!,
-  testDatabaseUrl: process.env.TEST_DATABASE_URL!,
+  mongodbUri: process.env.MONGODB_URI!,
+  testMongoDbUri: process.env.TEST_MONGODB_URI!,
   jwtSecret: process.env.JWT_SECRET!,
   nodeEnv: process.env.NODE_ENV || 'development',
 };

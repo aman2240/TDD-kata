@@ -1,26 +1,47 @@
-import { Pool, type PoolClient } from 'pg';
+import { MongoClient, type Db } from 'mongodb';
 
-export function createPool(connectionString: string) {
-  return new Pool({ connectionString });
-}
+const DEFAULT_DATABASE_NAME = 'event_ticket_db';
 
-export async function query(pool: Pool, text: string, params?: unknown[]) {
-  return pool.query(text, params);
-}
+let client: MongoClient | null = null;
+let db: Db | null = null;
 
-export async function transaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>) {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const result = await work(client);
-    await client.query('COMMIT');
-    return result;
-  } catch (error) {
-    await client.query('ROLLBACK').catch(() => {
-      /* ignore rollback failures */
-    });
-    throw error;
-  } finally {
-    client.release();
+export function databaseNameFromUri(uri: string, fallback = DEFAULT_DATABASE_NAME): string {
+  const withoutQuery = uri.split('?')[0];
+  const lastSlash = withoutQuery.lastIndexOf('/');
+
+  if (lastSlash === -1) {
+    return fallback;
   }
+
+  const name = withoutQuery.slice(lastSlash + 1).trim();
+  return name || fallback;
+}
+
+export async function connectMongo(uri: string, dbName?: string): Promise<Db> {
+  await closeMongo();
+
+  client = new MongoClient(uri, {
+    serverSelectionTimeoutMS: Number(process.env.MONGO_SERVER_SELECTION_TIMEOUT_MS) || 15000,
+  });
+  await client.connect();
+  db = client.db(dbName ?? databaseNameFromUri(uri));
+
+  return db;
+}
+
+export function getDb(): Db {
+  if (!db) {
+    throw new Error('MongoDB not connected. Call connectMongo first.');
+  }
+
+  return db;
+}
+
+export async function closeMongo(): Promise<void> {
+  if (client) {
+    await client.close();
+  }
+
+  client = null;
+  db = null;
 }

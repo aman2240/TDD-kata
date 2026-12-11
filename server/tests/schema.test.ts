@@ -1,203 +1,247 @@
-import { Pool } from 'pg';
-import { runMigrations, dropAllTables } from '../src/db/migrate';
+import { ObjectId } from 'mongodb';
+import { closeMongo, connectMongo, databaseNameFromUri, getDb } from '../src/db/pool';
+import { dropAllCollections, runMigrations } from '../src/db/migrate';
 
-const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+const uri = process.env.TEST_MONGODB_URI;
 
 beforeAll(async () => {
-  await dropAllTables(pool);
-  await runMigrations(pool);
+  if (!uri) {
+    throw new Error('TEST_MONGODB_URI must be set to run the database tests.');
+  }
+
+  const databaseName = databaseNameFromUri(uri);
+  if (!databaseName.includes('test')) {
+    throw new Error(
+      `Refusing to run destructive tests against "${databaseName}". Use a test database.`
+    );
+  }
+
+  await connectMongo(uri);
+  await dropAllCollections();
+  await runMigrations();
 });
 
 afterAll(async () => {
-  await pool.end();
+  await dropAllCollections();
+  await closeMongo();
 });
 
-async function tableExists(pool: Pool, table: string) {
-  const { rows } = await pool.query(
-    `SELECT to_regclass($1) AS regclass`,
-    [table]
-  );
-  return rows[0].regclass !== null;
+async function collectionNames(): Promise<string[]> {
+  const collections = await getDb().listCollections({}, { nameOnly: true }).toArray();
+  return collections.map((collection) => collection.name);
 }
 
-async function columnExists(pool: Pool, table: string, column: string) {
-  const { rows } = await pool.query(
-    `SELECT 1 FROM information_schema.columns
-     WHERE table_schema = 'public' AND table_name = $1 AND column_name = $2`,
-    [table, column]
-  );
-  return rows.length > 0;
+async function indexesFor(collectionName: string) {
+  return getDb().collection(collectionName).indexes();
 }
 
-async function constraintExists(pool: Pool, table: string, name: string) {
-  const { rows } = await pool.query(
-    `SELECT 1 FROM information_schema.table_constraints
-     WHERE table_schema = 'public' AND table_name = $1 AND constraint_name = $2`,
-    [table, name]
-  );
-  return rows.length > 0;
-}
+const userId = new ObjectId();
+const eventId = new ObjectId();
 
-describe('database schema', () => {
-  describe('users table', () => {
-    it('exists', async () => {
-      expect(await tableExists(pool, 'users')).toBe(true);
+describe('database schema (mongodb)', () => {
+  describe('collections and indexes', () => {
+    it('creates the users, events, and bookings collections', async () => {
+      expect(await collectionNames()).toEqual(
+        expect.arrayContaining(['users', 'events', 'bookings'])
+      );
     });
 
-    it.each(['id', 'email', 'password_hash', 'role', 'created_at'])(
-      'has column %s',
-      async (column) => {
-        expect(await columnExists(pool, 'users', column)).toBe(true);
-      }
-    );
+    it('enforces unique user emails', async () => {
+      const indexes = await indexesFor('users');
+      const emailIndex = indexes.find((index) => index.name === 'users_email_unique');
 
-    it('has a primary key on id', async () => {
-      expect(await constraintExists(pool, 'users', 'users_pkey')).toBe(true);
+      expect(emailIndex).toMatchObject({ unique: true, key: { email: 1 } });
     });
 
-    it('has a unique constraint on email', async () => {
-      expect(await constraintExists(pool, 'users', 'users_email_key')).toBe(true);
+    it('enforces unique event codes', async () => {
+      const indexes = await indexesFor('events');
+      const codeIndex = indexes.find((index) => index.name === 'events_code_unique');
+
+      expect(codeIndex).toMatchObject({ unique: true, key: { code: 1 } });
     });
 
+    it('indexes events by date for upcoming-event queries', async () => {
+      const indexes = await indexesFor('events');
+      const dateIndex = indexes.find((index) => index.name === 'events_event_date');
+
+      expect(dateIndex).toMatchObject({ key: { event_date: 1 } });
+    });
+
+    it('indexes bookings by owner and event', async () => {
+      const indexes = await indexesFor('bookings');
+      const userIndex = indexes.find((index) => index.name === 'bookings_user_id');
+      const eventIndex = indexes.find((index) => index.name === 'bookings_event_id');
+
+      expect(userIndex).toMatchObject({ key: { user_id: 1 } });
+      expect(eventIndex).toMatchObject({ key: { event_id: 1 } });
+    });
+  });
+
+  describe('users collection', () => {
     it('rejects duplicate emails', async () => {
-      await pool.query(
-        "INSERT INTO users (email, password_hash) VALUES ($1, $2)",
-        ['alice@example.com', 'hash1']
-      );
+      await getDb().collection('users').insertOne({
+        email: 'alice@example.com',
+        password_hash: 'hash1',
+        role: 'customer',
+        created_at: new Date(),
+      });
+
       await expect(
-        pool.query("INSERT INTO users (email, password_hash) VALUES ($1, $2)", [
-          'alice@example.com',
-          'hash2',
-        ])
+        getDb().collection('users').insertOne({
+          email: 'alice@example.com',
+          password_hash: 'hash2',
+          role: 'customer',
+          created_at: new Date(),
+        })
       ).rejects.toThrow();
     });
 
-    it('restricts role to customer or admin', async () => {
+    it('rejects a role other than customer or admin', async () => {
       await expect(
-        pool.query(
-          "INSERT INTO users (email, password_hash, role) VALUES ($1, $2, $3)",
-          ['bob@example.com', 'hash1', 'superuser']
-        )
+        getDb().collection('users').insertOne({
+          email: 'bob@example.com',
+          password_hash: 'hash1',
+          role: 'superuser',
+          created_at: new Date(),
+        })
+      ).rejects.toThrow();
+    });
+
+    it('rejects a user without a password hash', async () => {
+      await expect(
+        getDb().collection('users').insertOne({
+          email: 'nopassword@example.com',
+          role: 'customer',
+          created_at: new Date(),
+        })
       ).rejects.toThrow();
     });
   });
 
-  describe('events table', () => {
-    it('exists', async () => {
-      expect(await tableExists(pool, 'events')).toBe(true);
-    });
-
-    it.each([
-      'id',
-      'name',
-      'code',
-      'venue',
-      'category',
-      'description',
-      'event_date',
-      'total_seats',
-      'available_seats',
-      'price',
-      'created_at',
-    ])('has column %s', async (column) => {
-      expect(await columnExists(pool, 'events', column)).toBe(true);
-    });
-
-    it('has a primary key on id', async () => {
-      expect(await constraintExists(pool, 'events', 'events_pkey')).toBe(true);
-    });
-
-    it('has a unique constraint on code', async () => {
-      expect(await constraintExists(pool, 'events', 'events_code_key')).toBe(true);
-    });
-
+  describe('events collection', () => {
     it('rejects duplicate event codes', async () => {
-      await pool.query(
-        `INSERT INTO events (name, code, venue, event_date, total_seats, available_seats, price)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-        ['Concert', 'EVT-001', 'Hall A', '2027-01-10 20:00:00', 100, 100, 50.0]
-      );
+      await getDb().collection('events').insertOne({
+        name: 'Concert',
+        code: 'EVT-001',
+        venue: 'Hall A',
+        event_date: new Date('2027-01-10T20:00:00Z'),
+        total_seats: 100,
+        available_seats: 100,
+        price: 50,
+        created_at: new Date(),
+      });
+
       await expect(
-        pool.query(
-          `INSERT INTO events (name, code, venue, event_date, total_seats, available_seats, price)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          ['Other', 'EVT-001', 'Hall B', '2027-01-11 20:00:00', 50, 50, 30.0]
-        )
+        getDb().collection('events').insertOne({
+          name: 'Other',
+          code: 'EVT-001',
+          venue: 'Hall B',
+          event_date: new Date('2027-01-11T20:00:00Z'),
+          total_seats: 50,
+          available_seats: 50,
+          price: 30,
+          created_at: new Date(),
+        })
       ).rejects.toThrow();
     });
 
-    it('requires total_seats >= 1', async () => {
+    it('rejects total_seats below 1', async () => {
       await expect(
-        pool.query(
-          `INSERT INTO events (name, code, venue, event_date, total_seats, available_seats, price)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          ['Bad', 'EVT-BAD', 'Venue', '2027-01-10 20:00:00', 0, 0, 10.0]
-        )
+        getDb().collection('events').insertOne({
+          name: 'Bad',
+          code: 'EVT-BAD',
+          venue: 'Venue',
+          event_date: new Date('2027-01-10T20:00:00Z'),
+          total_seats: 0,
+          available_seats: 0,
+          price: 10,
+          created_at: new Date(),
+        })
       ).rejects.toThrow();
     });
 
-    it('requires available_seats >= 0', async () => {
+    it('rejects negative available seats', async () => {
       await expect(
-        pool.query(
-          `INSERT INTO events (name, code, venue, event_date, total_seats, available_seats, price)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          ['Bad', 'EVT-BAD2', 'Venue', '2027-01-10 20:00:00', 10, -1, 10.0]
-        )
+        getDb().collection('events').insertOne({
+          name: 'Bad',
+          code: 'EVT-BAD2',
+          venue: 'Venue',
+          event_date: new Date('2027-01-10T20:00:00Z'),
+          total_seats: 10,
+          available_seats: -1,
+          price: 10,
+          created_at: new Date(),
+        })
+      ).rejects.toThrow();
+    });
+
+    it('rejects negative prices', async () => {
+      await expect(
+        getDb().collection('events').insertOne({
+          name: 'Bad',
+          code: 'EVT-BAD3',
+          venue: 'Venue',
+          event_date: new Date('2027-01-10T20:00:00Z'),
+          total_seats: 10,
+          available_seats: 10,
+          price: -1,
+          created_at: new Date(),
+        })
+      ).rejects.toThrow();
+    });
+
+    it('rejects events that are missing a code', async () => {
+      await expect(
+        getDb().collection('events').insertOne({
+          name: 'No code',
+          venue: 'Venue',
+          event_date: new Date('2027-01-10T20:00:00Z'),
+          total_seats: 10,
+          available_seats: 10,
+          price: 10,
+          created_at: new Date(),
+        })
       ).rejects.toThrow();
     });
   });
 
-  describe('bookings table', () => {
-    it('exists', async () => {
-      expect(await tableExists(pool, 'bookings')).toBe(true);
-    });
-
-    it.each([
-      'id',
-      'user_id',
-      'event_id',
-      'ticket_count',
-      'total_price',
-      'status',
-      'booked_at',
-    ])('has column %s', async (column) => {
-      expect(await columnExists(pool, 'bookings', column)).toBe(true);
-    });
-
-    it('has a primary key on id', async () => {
-      expect(await constraintExists(pool, 'bookings', 'bookings_pkey')).toBe(true);
-    });
-
-    it('has foreign keys to users and events', async () => {
-      expect(await constraintExists(pool, 'bookings', 'bookings_user_id_fkey')).toBe(true);
-      expect(await constraintExists(pool, 'bookings', 'bookings_event_id_fkey')).toBe(true);
-    });
-
-    it('requires ticket_count >= 1', async () => {
+  describe('bookings collection', () => {
+    it('rejects ticket counts below 1', async () => {
       await expect(
-        pool.query(
-          `INSERT INTO bookings (user_id, event_id, ticket_count, total_price)
-           VALUES ($1, $2, $3, $4)`,
-          [1, 1, 0, 100.0]
-        )
+        getDb().collection('bookings').insertOne({
+          user_id: userId,
+          event_id: eventId,
+          ticket_count: 0,
+          total_price: 100,
+          status: 'confirmed',
+          booked_at: new Date(),
+        })
       ).rejects.toThrow();
     });
 
-    it('cascades deletes when a user is deleted', async () => {
-      await pool.query(
-        "INSERT INTO users (email, password_hash) VALUES ($1, $2)",
-        ['cascade@example.com', 'hash1']
-      );
-      const { rows } = await pool.query(
-        "INSERT INTO bookings (user_id, event_id, ticket_count, total_price) VALUES ($1, $2, $3, $4) RETURNING id",
-        [1, 1, 1, 100.0]
-      );
-      await pool.query('DELETE FROM users WHERE id = $1', [1]);
-      const { rows: remaining } = await pool.query(
-        'SELECT 1 FROM bookings WHERE id = $1',
-        [rows[0].id]
-      );
-      expect(remaining).toHaveLength(0);
+    it('rejects a status other than confirmed or cancelled', async () => {
+      await expect(
+        getDb().collection('bookings').insertOne({
+          user_id: userId,
+          event_id: eventId,
+          ticket_count: 1,
+          total_price: 100,
+          status: 'refunded',
+          booked_at: new Date(),
+        })
+      ).rejects.toThrow();
+    });
+
+    it('rejects bookings without an event reference', async () => {
+      await expect(
+        getDb().collection('bookings').insertOne({
+          user_id: userId,
+          ticket_count: 1,
+          total_price: 100,
+          status: 'confirmed',
+          booked_at: new Date(),
+        })
+      ).rejects.toThrow();
     });
   });
 });

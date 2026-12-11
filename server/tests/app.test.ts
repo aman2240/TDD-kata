@@ -1,0 +1,11 @@
+import request from 'supertest';
+import { createApp } from '../src/app';
+
+describe('api health', () => {
+  it('reports that the server is running', async () => {
+    const response = await request(createApp()).get('/api/health');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ status: 'ok' });
+  });
+});

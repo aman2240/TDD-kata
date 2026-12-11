@@ -4,35 +4,57 @@ Full-stack Event Ticket Booking System (Incubyte assessment), built feature by f
 
 ## Stack
 
-- Backend: Node.js, TypeScript, Express, PostgreSQL (no in-memory databases)
+- Backend: Node.js, TypeScript, Express, MongoDB Atlas (no in-memory databases)
 - Frontend: React, Vite, Tailwind CSS, React Router
 - Authentication: JWT-based register and login
 
 ## Folder structure
 
 ```
-server/   backend — Express + TypeScript + pg, SQL migrations, Jest tests
-client/   frontend — React + Vite + Tailwind CSS + React Router
-prompts/  AI conversation exports, saved exactly as received
+server/                 backend — Express + TypeScript + MongoDB driver, Jest tests
+  src/app.ts            Express app factory
+  src/index.ts          server bootstrap (connects to MongoDB, starts listening)
+  src/config.ts         environment configuration
+  src/db/pool.ts        MongoDB connection manager
+  src/db/schema.ts      collection validators
+  src/db/migrate.ts     collection/index migration runner
+  src/scripts/migrate.ts  migration CLI entrypoint
+  tests/                Jest integration tests
+client/                 frontend — React + Vite + Tailwind CSS + React Router
+  src/components/       shared layout components
+  src/pages/            route pages
+prompts/                AI conversation exports, saved exactly as received
 ```
 
 ## Backend setup
 
 1. `cd server`
-2. Copy `server/.env.example` to `server/.env` and fill in your PostgreSQL credentials.
+2. Copy `server/.env.example` to `server/.env` and fill in your MongoDB Atlas credentials.
    `.env` is gitignored — never commit secrets, JWT secrets, or database credentials.
-3. Create two PostgreSQL databases (adjust the URLs in `.env` if needed):
+3. Use two databases on the Atlas cluster (adjust the URIs in `.env` if needed):
    - `event_ticket_db` (development)
    - `event_ticket_test` (test suite)
 4. `npm install`
-5. `npm run migrate` — applies `src/db/migrations/*.sql` in order
-6. `npm test` — runs the Jest integration tests against `TEST_DATABASE_URL`
+5. `npm run migrate` — creates collections with validators and indexes
+6. `npm run dev` — start the API on `http://localhost:4000`
+7. `npm test` — runs the Jest integration tests against `TEST_MONGODB_URI`
 
-## Database schema
+The test suite refuses to run against a database whose name does not contain `test`, and it
+drops the collections in that test database before and after each run.
 
-- **users** — `id`, `email` (unique), `password_hash`, `role` (`customer`/`admin`), `created_at`
-- **events** — `id`, `name`, `code` (unique), `venue`, `category`, `description`, `event_date`, `total_seats`, `available_seats`, `price`, `created_at`
-- **bookings** — `id`, `user_id`, `event_id`, `ticket_count`, `total_price` (price at booking time), `status` (`confirmed`/`cancelled`), `booked_at`
+## Database schema (MongoDB collections)
+
+- **users** — `email` (unique), `password_hash`, `role` (`customer`/`admin`), `created_at`
+- **events** — `name`, `code` (unique), `venue`, `category`, `description`, `event_date`, `total_seats`, `available_seats`, `price`, `created_at`
+- **bookings** — `user_id`, `event_id`, `ticket_count`, `total_price` (price at booking time), `status` (`confirmed`/`cancelled`), `booked_at`
+
+Schema validators enforce required fields, allowed roles/statuses, and non-negative seat/price values.
+MongoDB does not enforce foreign keys or cascading deletes, so referential integrity (for example,
+cancelling bookings when a user or event is removed) is handled at the application layer.
+
+## API
+
+- `GET /api/health` — health check
 
 ## Scripts (server)
 
@@ -40,14 +62,17 @@ prompts/  AI conversation exports, saved exactly as received
 - `npm run build` — TypeScript build
 - `npm start` — run built server
 - `npm test` — run Jest
-- `npm run migrate` — apply SQL migrations
+- `npm run migrate` — create collections, validators, and indexes
 
 ## Frontend setup
 
 1. `cd client`
 2. `npm install`
 3. `npm run dev`
+4. `npm run build` — production build
+5. `npm run lint` — lint the client
 
 ## Development workflow
 
-One feature at a time, strict TDD (red-green-refactor), tests before implementation, conventional commit, then push and wait for the next instruction.
+One feature at a time, strict TDD (red-green-refactor), tests before implementation, conventional
+commit, then push and wait for the next instruction.
