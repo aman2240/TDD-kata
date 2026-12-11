@@ -62,6 +62,10 @@ cancelling bookings when a user or event is removed) is handled at the applicati
 - `GET /api/events/search` — search events with optional filters
 - `PUT /api/events/:id` — update an event (admin token required)
 - `DELETE /api/events/:id` — delete an event and its bookings (admin token required)
+- `POST /api/events/:id/book` — book tickets for an upcoming event (auth required)
+- `POST /api/events/:id/add-seats` — add seats to an event (admin token required)
+- `GET /api/bookings/me` — list the logged-in user's bookings, newest first (auth required)
+- `POST /api/bookings/:id/cancel` — cancel an owned booking and restore seats (auth required)
 
 Both auth endpoints accept `{ "email": "...", "password": "..." }`. Registration requires a valid
 email and a password of at least 8 characters. Public registration always creates a `customer`
@@ -73,6 +77,12 @@ Event codes are trimmed, uppercased, and unique. `GET /api/events/search` suppor
 `category`, `from`, `to`, `minPrice`, and `maxPrice` query parameters; name and venue use
 case-insensitive partial matching, category uses case-insensitive exact matching, and date/price
 ranges are inclusive.
+
+Booking requests accept `{ "ticket_count": <positive integer> }`. The server atomically checks and
+decrements available seats so concurrent requests cannot overbook an event, and snapshots the
+event price into `total_price` at booking time. Cancellation is allowed only for the booking owner,
+only while the event is still upcoming, and restores the booked seats; a second cancellation
+returns `409`.
 
 ## Scripts (server)
 

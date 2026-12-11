@@ -435,3 +435,22 @@ export async function deleteEvent(id: string): Promise<void> {
 
   await getDb().collection('bookings').deleteMany({ event_id: eventId });
 }
+
+export async function addEventSeats(id: string, body: unknown): Promise<PublicEvent> {
+  const eventId = parseObjectId(id);
+  const data = readBody(body);
+  const seats = parseNumber(data.seats, 'seats', { min: 1, integer: true });
+  const events = getDb().collection<EventDocument>('events');
+
+  const updated = await events.findOneAndUpdate(
+    { _id: eventId },
+    { $inc: { total_seats: seats, available_seats: seats } },
+    { returnDocument: 'after' }
+  );
+
+  if (!updated) {
+    throw new HttpError('Event not found.', 404);
+  }
+
+  return toPublicEvent(updated);
+}
