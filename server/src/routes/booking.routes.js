@@ -1,8 +1,8 @@
-import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.middleware';
-import { cancelBooking, listBookingsForUser } from '../services/booking.service';
+const { Router } = require('express');
+const { requireAuth } = require('../middleware/auth.middleware');
+const { cancelBooking, listBookingsForUser } = require('../services/booking.service');
 
-export const bookingRouter = Router();
+const bookingRouter = Router();
 
 bookingRouter.get('/me', requireAuth, async (_req, res, next) => {
   try {
@@ -21,3 +21,5 @@ bookingRouter.post('/:id/cancel', requireAuth, async (req, res, next) => {
     next(error);
   }
 });
+
+module.exports = { bookingRouter };

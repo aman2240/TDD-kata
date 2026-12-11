@@ -1,10 +1,13 @@
-import express, { type Express, type NextFunction, type Request, type Response } from 'express';
-import { HttpError } from './errors/http-error';
-import { authRouter } from './routes/auth.routes';
-import { bookingRouter } from './routes/booking.routes';
-import { eventRouter } from './routes/event.routes';
+const express = require('express');
+const dns = require('dns');
+const { HttpError } = require('./errors/http-error');
+const { authRouter } = require('./routes/auth.routes');
+const { bookingRouter } = require('./routes/booking.routes');
+const { eventRouter } = require('./routes/event.routes');
 
-export function createApp(): Express {
+dns.setServers(['8.8.8.8', '8.8.4.4', '1.1.1.1']);
+
+function createApp() {
   const app = express();
 
   app.use(express.json());
@@ -21,7 +24,7 @@ export function createApp(): Express {
     res.status(404).json({ error: 'Not found.' });
   });
 
-  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((error, _req, res, _next) => {
     if (error instanceof HttpError) {
       res.status(error.statusCode).json({ error: error.message });
       return;
@@ -38,3 +41,5 @@ export function createApp(): Express {
 
   return app;
 }
+
+module.exports = { createApp };

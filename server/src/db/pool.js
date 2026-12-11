@@ -1,11 +1,11 @@
-import { MongoClient, type Db } from 'mongodb';
+const { MongoClient } = require('mongodb');
 
 const DEFAULT_DATABASE_NAME = 'event_ticket_db';
 
-let client: MongoClient | null = null;
-let db: Db | null = null;
+let client = null;
+let db = null;
 
-export function databaseNameFromUri(uri: string, fallback = DEFAULT_DATABASE_NAME): string {
+function databaseNameFromUri(uri, fallback = DEFAULT_DATABASE_NAME) {
   const withoutQuery = uri.split('?')[0];
   const lastSlash = withoutQuery.lastIndexOf('/');
 
@@ -17,7 +17,7 @@ export function databaseNameFromUri(uri: string, fallback = DEFAULT_DATABASE_NAM
   return name || fallback;
 }
 
-export async function connectMongo(uri: string, dbName?: string): Promise<Db> {
+async function connectMongo(uri, dbName) {
   await closeMongo();
 
   client = new MongoClient(uri, {
@@ -29,7 +29,7 @@ export async function connectMongo(uri: string, dbName?: string): Promise<Db> {
   return db;
 }
 
-export function getDb(): Db {
+function getDb() {
   if (!db) {
     throw new Error('MongoDB not connected. Call connectMongo first.');
   }
@@ -37,7 +37,7 @@ export function getDb(): Db {
   return db;
 }
 
-export async function closeMongo(): Promise<void> {
+async function closeMongo() {
   if (client) {
     await client.close();
   }
@@ -45,3 +45,5 @@ export async function closeMongo(): Promise<void> {
   client = null;
   db = null;
 }
+
+module.exports = { databaseNameFromUri, connectMongo, getDb, closeMongo };

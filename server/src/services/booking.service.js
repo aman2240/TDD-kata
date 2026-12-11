@@ -1,16 +1,8 @@
-import { ObjectId, type WithId } from 'mongodb';
-import { getDb } from '../db/pool';
-import { HttpError } from '../errors/http-error';
-import type { BookingDocument, BookingEventSummary, PublicBooking } from '../types/booking';
-import type { EventDocument } from '../types/event';
+const { ObjectId } = require('mongodb');
+const { getDb } = require('../db/pool');
+const { HttpError } = require('../errors/http-error');
 
-interface BookInput {
-  eventId: ObjectId;
-  userId: ObjectId;
-  ticketCount: number;
-}
-
-function parseObjectId(id: string, label: string): ObjectId {
+function parseObjectId(id, label) {
   if (!ObjectId.isValid(id)) {
     throw new HttpError(`Invalid ${label} id.`, 400);
   }
@@ -18,12 +10,12 @@ function parseObjectId(id: string, label: string): ObjectId {
   return new ObjectId(id);
 }
 
-function parseTicketCount(body: unknown): number {
+function parseTicketCount(body) {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     throw new HttpError('ticket_count must be a number.', 400);
   }
 
-  const value = (body as Record<string, unknown>).ticket_count;
+  const value = body.ticket_count;
 
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new HttpError('ticket_count must be a number.', 400);
@@ -40,7 +32,7 @@ function parseTicketCount(body: unknown): number {
   return value;
 }
 
-function eventSummary(event: WithId<EventDocument>): BookingEventSummary {
+function eventSummary(event) {
   return {
     id: event._id.toHexString(),
     name: event.name,
@@ -55,10 +47,7 @@ function eventSummary(event: WithId<EventDocument>): BookingEventSummary {
   };
 }
 
-function toPublicBooking(
-  booking: WithId<BookingDocument>,
-  event: WithId<EventDocument>
-): PublicBooking {
+function toPublicBooking(booking, event) {
   return {
     id: booking._id.toHexString(),
     event: eventSummary(event),
@@ -72,7 +61,7 @@ function toPublicBooking(
   };
 }
 
-async function readBookingInput(eventId: string, userId: string, body: unknown): Promise<BookInput> {
+function readBookingInput(eventId, userId, body) {
   return {
     eventId: parseObjectId(eventId, 'event'),
     userId: parseObjectId(userId, 'user'),
@@ -80,14 +69,10 @@ async function readBookingInput(eventId: string, userId: string, body: unknown):
   };
 }
 
-export async function bookTickets(
-  eventId: string,
-  userId: string,
-  body: unknown
-): Promise<PublicBooking> {
-  const input = await readBookingInput(eventId, userId, body);
-  const events = getDb().collection<EventDocument>('events');
-  const bookings = getDb().collection<BookingDocument>('bookings');
+async function bookTickets(eventId, userId, body) {
+  const input = readBookingInput(eventId, userId, body);
+  const events = getDb().collection('events');
+  const bookings = getDb().collection('bookings');
 
   const existing = await events.findOne({ _id: input.eventId });
 
@@ -109,7 +94,7 @@ export async function bookTickets(
     throw new HttpError('Not enough seats available.', 400);
   }
 
-  const booking: BookingDocument = {
+  const booking = {
     user_id: input.userId,
     event_id: input.eventId,
     ticket_count: input.ticketCount,
@@ -132,10 +117,10 @@ export async function bookTickets(
   }
 }
 
-export async function listBookingsForUser(userId: string): Promise<PublicBooking[]> {
+async function listBookingsForUser(userId) {
   const ownerId = parseObjectId(userId, 'user');
-  const bookings = getDb().collection<BookingDocument>('bookings');
-  const events = getDb().collection<EventDocument>('events');
+  const bookings = getDb().collection('bookings');
+  const events = getDb().collection('events');
 
   const docs = await bookings
     .find({ user_id: ownerId })
@@ -158,11 +143,11 @@ export async function listBookingsForUser(userId: string): Promise<PublicBooking
   });
 }
 
-export async function cancelBooking(bookingId: string, userId: string): Promise<PublicBooking> {
+async function cancelBooking(bookingId, userId) {
   const id = parseObjectId(bookingId, 'booking');
   const ownerId = parseObjectId(userId, 'user');
-  const bookings = getDb().collection<BookingDocument>('bookings');
-  const events = getDb().collection<EventDocument>('events');
+  const bookings = getDb().collection('bookings');
+  const events = getDb().collection('events');
 
   const existing = await bookings.findOne({ _id: id });
 
@@ -206,3 +191,5 @@ export async function cancelBooking(bookingId: string, userId: string): Promise<
 
   return toPublicBooking(cancelled, updatedEvent ?? event);
 }
+
+module.exports = { bookTickets, listBookingsForUser, cancelBooking };

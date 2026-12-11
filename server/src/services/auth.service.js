@@ -1,38 +1,27 @@
-import bcrypt from 'bcryptjs';
-import jwt, { type SignOptions } from 'jsonwebtoken';
-import { MongoServerError, type WithId } from 'mongodb';
-import { config } from '../config';
-import { getDb } from '../db/pool';
-import { HttpError } from '../errors/http-error';
-import type { PublicUser, UserDocument } from '../types/user';
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const { MongoServerError } = require('mongodb');
+const { config } = require('../config');
+const { getDb } = require('../db/pool');
+const { HttpError } = require('../errors/http-error');
 
 const BCRYPT_ROUNDS = 10;
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export class AuthError extends HttpError {
-  constructor(message: string, statusCode: number) {
+class AuthError extends HttpError {
+  constructor(message, statusCode) {
     super(message, statusCode);
     this.name = 'AuthError';
   }
 }
 
-interface Credentials {
-  email: string;
-  password: string;
-}
-
-interface AuthResult {
-  user: PublicUser;
-  token: string;
-}
-
-function readCredentials(body: unknown): Credentials {
+function readCredentials(body) {
   if (typeof body !== 'object' || body === null) {
     throw new AuthError('Email and password are required.', 400);
   }
 
-  const { email, password } = body as Record<string, unknown>;
+  const { email, password } = body;
 
   if (typeof email !== 'string' || email.trim() === '') {
     throw new AuthError('Email is required.', 400);
@@ -48,7 +37,7 @@ function readCredentials(body: unknown): Credentials {
   };
 }
 
-function validateRegistration({ email, password }: Credentials): void {
+function validateRegistration({ email, password }) {
   if (!EMAIL_PATTERN.test(email)) {
     throw new AuthError('A valid email address is required.', 400);
   }
@@ -61,7 +50,7 @@ function validateRegistration({ email, password }: Credentials): void {
   }
 }
 
-function toPublicUser(user: WithId<UserDocument>): PublicUser {
+function toPublicUser(user) {
   return {
     id: user._id.toHexString(),
     email: user.email,
@@ -69,22 +58,22 @@ function toPublicUser(user: WithId<UserDocument>): PublicUser {
   };
 }
 
-function issueToken(user: PublicUser): string {
+function issueToken(user) {
   return jwt.sign({ email: user.email, role: user.role }, config.jwtSecret, {
     subject: user.id,
-    expiresIn: config.jwtExpiresIn as SignOptions['expiresIn'],
+    expiresIn: config.jwtExpiresIn,
   });
 }
 
-function isDuplicateKeyError(error: unknown): boolean {
+function isDuplicateKeyError(error) {
   return error instanceof MongoServerError && error.code === 11000;
 }
 
-export async function registerUser(body: unknown): Promise<AuthResult> {
+async function registerUser(body) {
   const credentials = readCredentials(body);
   validateRegistration(credentials);
 
-  const users = getDb().collection<UserDocument>('users');
+  const users = getDb().collection('users');
   const existing = await users.findOne({ email: credentials.email });
 
   if (existing) {
@@ -101,7 +90,7 @@ export async function registerUser(body: unknown): Promise<AuthResult> {
       created_at: new Date(),
     });
 
-    const user: PublicUser = {
+    const user = {
       id: result.insertedId.toHexString(),
       email: credentials.email,
       role: 'customer',
@@ -117,9 +106,9 @@ export async function registerUser(body: unknown): Promise<AuthResult> {
   }
 }
 
-export async function loginUser(body: unknown): Promise<AuthResult> {
+async function loginUser(body) {
   const credentials = readCredentials(body);
-  const users = getDb().collection<UserDocument>('users');
+  const users = getDb().collection('users');
   const user = await users.findOne({ email: credentials.email });
 
   if (!user) {
@@ -136,3 +125,5 @@ export async function loginUser(body: unknown): Promise<AuthResult> {
 
   return { user: publicUser, token: issueToken(publicUser) };
 }
+
+module.exports = { AuthError, registerUser, loginUser };

@@ -1,8 +1,8 @@
-import { config } from './config';
-import { createApp } from './app';
-import { closeMongo, connectMongo } from './db/pool';
+const { config } = require('./config');
+const { createApp } = require('./app');
+const { closeMongo, connectMongo } = require('./db/pool');
 
-async function start(): Promise<void> {
+async function start() {
   const db = await connectMongo(config.mongodbUri);
   const app = createApp();
 

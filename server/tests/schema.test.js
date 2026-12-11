@@ -1,6 +1,6 @@
-import { ObjectId } from 'mongodb';
-import { closeMongo, connectMongo, databaseNameFromUri, getDb } from '../src/db/pool';
-import { dropAllCollections, runMigrations } from '../src/db/migrate';
+const { ObjectId } = require('mongodb');
+const { closeMongo, connectMongo, databaseNameFromUri, getDb } = require('../src/db/pool');
+const { dropAllCollections, runMigrations } = require('../src/db/migrate');
 
 const uri = process.env.TEST_MONGODB_URI;
 
@@ -26,12 +26,12 @@ afterAll(async () => {
   await closeMongo();
 });
 
-async function collectionNames(): Promise<string[]> {
+async function collectionNames() {
   const collections = await getDb().listCollections({}, { nameOnly: true }).toArray();
   return collections.map((collection) => collection.name);
 }
 
-async function indexesFor(collectionName: string) {
+async function indexesFor(collectionName) {
   return getDb().collection(collectionName).indexes();
 }
 

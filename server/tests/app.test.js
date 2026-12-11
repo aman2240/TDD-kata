@@ -1,5 +1,5 @@
-import request from 'supertest';
-import { createApp } from '../src/app';
+const request = require('supertest');
+const { createApp } = require('../src/app');
 
 describe('api health', () => {
   it('reports that the server is running', async () => {

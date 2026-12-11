@@ -1,7 +1,7 @@
-import { Router } from 'express';
-import { loginUser, registerUser } from '../services/auth.service';
+const { Router } = require('express');
+const { loginUser, registerUser } = require('../services/auth.service');
 
-export const authRouter = Router();
+const authRouter = Router();
 
 authRouter.post('/register', async (req, res, next) => {
   try {
@@ -20,3 +20,5 @@ authRouter.post('/login', async (req, res, next) => {
     next(error);
   }
 });
+
+module.exports = { authRouter };

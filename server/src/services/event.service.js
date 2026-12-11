@@ -1,41 +1,18 @@
-import { MongoServerError, ObjectId, type Filter, type WithId } from 'mongodb';
-import { getDb } from '../db/pool';
-import { HttpError } from '../errors/http-error';
-import type { EventDocument, PublicEvent } from '../types/event';
+const { MongoServerError, ObjectId } = require('mongodb');
+const { getDb } = require('../db/pool');
+const { HttpError } = require('../errors/http-error');
 
 const MAX_EVENT_CODE_LENGTH = 50;
 
-interface CreateEventInput {
-  name: string;
-  code: string;
-  venue: string;
-  category?: string;
-  description?: string;
-  event_date: Date;
-  total_seats: number;
-  available_seats: number;
-  price: number;
-}
-
-interface ParsedSearch {
-  name?: string;
-  venue?: string;
-  category?: string;
-  from?: Date;
-  to?: Date;
-  minPrice?: number;
-  maxPrice?: number;
-}
-
-function readBody(body: unknown): Record<string, unknown> {
+function readBody(body) {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     throw new HttpError('Request body must be a JSON object.', 400);
   }
 
-  return body as Record<string, unknown>;
+  return body;
 }
 
-function requiredString(body: Record<string, unknown>, field: string): string {
+function requiredString(body, field) {
   const value = body[field];
 
   if (typeof value !== 'string' || value.trim() === '') {
@@ -45,7 +22,7 @@ function requiredString(body: Record<string, unknown>, field: string): string {
   return value.trim();
 }
 
-function optionalString(body: Record<string, unknown>, field: string): string | undefined {
+function optionalString(body, field) {
   const value = body[field];
 
   if (value === undefined || value === null) {
@@ -59,7 +36,7 @@ function optionalString(body: Record<string, unknown>, field: string): string | 
   return value.trim();
 }
 
-function parseDate(value: unknown, field: string): Date {
+function parseDate(value, field) {
   if (typeof value !== 'string' && !(value instanceof Date)) {
     throw new HttpError(`${field} must be a valid date.`, 400);
   }
@@ -73,11 +50,7 @@ function parseDate(value: unknown, field: string): Date {
   return date;
 }
 
-function parseNumber(
-  value: unknown,
-  field: string,
-  options: { min?: number; integer?: boolean } = {}
-): number {
+function parseNumber(value, field, options = {}) {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     throw new HttpError(`${field} must be a number.`, 400);
   }
@@ -93,7 +66,7 @@ function parseNumber(
   return value;
 }
 
-function normalizeCode(code: string): string {
+function normalizeCode(code) {
   const normalized = code.trim().toUpperCase();
 
   if (normalized.length > MAX_EVENT_CODE_LENGTH) {
@@ -106,7 +79,7 @@ function normalizeCode(code: string): string {
   return normalized;
 }
 
-function parseObjectId(id: string): ObjectId {
+function parseObjectId(id) {
   if (!ObjectId.isValid(id)) {
     throw new HttpError('Invalid event id.', 400);
   }
@@ -114,7 +87,7 @@ function parseObjectId(id: string): ObjectId {
   return new ObjectId(id);
 }
 
-function parseCreateInput(body: unknown): CreateEventInput {
+function parseCreateInput(body) {
   const data = readBody(body);
   const name = requiredString(data, 'name');
   const code = normalizeCode(requiredString(data, 'code'));
@@ -149,7 +122,7 @@ function parseCreateInput(body: unknown): CreateEventInput {
   };
 }
 
-function readQueryString(value: unknown): string | undefined {
+function readQueryString(value) {
   if (value === undefined) {
     return undefined;
   }
@@ -162,12 +135,12 @@ function readQueryString(value: unknown): string | undefined {
   return trimmed === '' ? undefined : trimmed;
 }
 
-function parseOptionalDate(value: unknown, field: string): Date | undefined {
+function parseOptionalDate(value, field) {
   const raw = readQueryString(value);
   return raw === undefined ? undefined : parseDate(raw, field);
 }
 
-function parseOptionalPrice(value: unknown, field: string): number | undefined {
+function parseOptionalPrice(value, field) {
   const raw = readQueryString(value);
 
   if (raw === undefined) {
@@ -183,13 +156,10 @@ function parseOptionalPrice(value: unknown, field: string): number | undefined {
   return parsed;
 }
 
-function parseSearch(query: unknown): ParsedSearch {
-  const params =
-    typeof query === 'object' && query !== null
-      ? (query as Record<string, unknown>)
-      : {};
+function parseSearch(query) {
+  const params = typeof query === 'object' && query !== null ? query : {};
 
-  const parsed: ParsedSearch = {
+  const parsed = {
     name: readQueryString(params.name),
     venue: readQueryString(params.venue),
     category: readQueryString(params.category),
@@ -214,11 +184,11 @@ function parseSearch(query: unknown): ParsedSearch {
   return parsed;
 }
 
-function escapeRegExp(value: string): string {
+function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function toPublicEvent(event: WithId<EventDocument>): PublicEvent {
+function toPublicEvent(event) {
   return {
     id: event._id.toHexString(),
     name: event.name,
@@ -234,13 +204,13 @@ function toPublicEvent(event: WithId<EventDocument>): PublicEvent {
   };
 }
 
-function isDuplicateKeyError(error: unknown): boolean {
+function isDuplicateKeyError(error) {
   return error instanceof MongoServerError && error.code === 11000;
 }
 
-export async function createEvent(body: unknown): Promise<PublicEvent> {
+async function createEvent(body) {
   const input = parseCreateInput(body);
-  const events = getDb().collection<EventDocument>('events');
+  const events = getDb().collection('events');
   const existing = await events.findOne({ code: input.code });
 
   if (existing) {
@@ -262,8 +232,8 @@ export async function createEvent(body: unknown): Promise<PublicEvent> {
   }
 }
 
-export async function listUpcomingEvents(): Promise<PublicEvent[]> {
-  const events = getDb().collection<EventDocument>('events');
+async function listUpcomingEvents() {
+  const events = getDb().collection('events');
   const docs = await events
     .find({ event_date: { $gte: new Date() } })
     .sort({ event_date: 1 })
@@ -272,9 +242,9 @@ export async function listUpcomingEvents(): Promise<PublicEvent[]> {
   return docs.map(toPublicEvent);
 }
 
-export async function getEventById(id: string): Promise<PublicEvent> {
+async function getEventById(id) {
   const eventId = parseObjectId(id);
-  const event = await getDb().collection<EventDocument>('events').findOne({ _id: eventId });
+  const event = await getDb().collection('events').findOne({ _id: eventId });
 
   if (!event) {
     throw new HttpError('Event not found.', 404);
@@ -283,9 +253,9 @@ export async function getEventById(id: string): Promise<PublicEvent> {
   return toPublicEvent(event);
 }
 
-export async function searchEvents(query: unknown): Promise<PublicEvent[]> {
+async function searchEvents(query) {
   const parsed = parseSearch(query);
-  const filter: Filter<EventDocument> = {};
+  const filter = {};
 
   if (parsed.name) {
     filter.name = { $regex: escapeRegExp(parsed.name), $options: 'i' };
@@ -313,13 +283,13 @@ export async function searchEvents(query: unknown): Promise<PublicEvent[]> {
     };
   }
 
-  const events = getDb().collection<EventDocument>('events');
+  const events = getDb().collection('events');
   const docs = await events.find(filter).sort({ event_date: 1 }).toArray();
 
   return docs.map(toPublicEvent);
 }
 
-export async function updateEvent(id: string, body: unknown): Promise<PublicEvent> {
+async function updateEvent(id, body) {
   const eventId = parseObjectId(id);
   const data = readBody(body);
 
@@ -327,14 +297,14 @@ export async function updateEvent(id: string, body: unknown): Promise<PublicEven
     throw new HttpError('At least one field is required.', 400);
   }
 
-  const events = getDb().collection<EventDocument>('events');
+  const events = getDb().collection('events');
   const existing = await events.findOne({ _id: eventId });
 
   if (!existing) {
     throw new HttpError('Event not found.', 404);
   }
 
-  const update: Partial<EventDocument> = {};
+  const update = {};
 
   if ('name' in data) {
     update.name = requiredString(data, 'name');
@@ -435,9 +405,9 @@ export async function updateEvent(id: string, body: unknown): Promise<PublicEven
   }
 }
 
-export async function deleteEvent(id: string): Promise<void> {
+async function deleteEvent(id) {
   const eventId = parseObjectId(id);
-  const events = getDb().collection<EventDocument>('events');
+  const events = getDb().collection('events');
   const result = await events.deleteOne({ _id: eventId });
 
   if (result.deletedCount === 0) {
@@ -447,11 +417,11 @@ export async function deleteEvent(id: string): Promise<void> {
   await getDb().collection('bookings').deleteMany({ event_id: eventId });
 }
 
-export async function addEventSeats(id: string, body: unknown): Promise<PublicEvent> {
+async function addEventSeats(id, body) {
   const eventId = parseObjectId(id);
   const data = readBody(body);
   const seats = parseNumber(data.seats, 'seats', { min: 1, integer: true });
-  const events = getDb().collection<EventDocument>('events');
+  const events = getDb().collection('events');
 
   const updated = await events.findOneAndUpdate(
     { _id: eventId },
@@ -465,3 +435,13 @@ export async function addEventSeats(id: string, body: unknown): Promise<PublicEv
 
   return toPublicEvent(updated);
 }
+
+module.exports = {
+  createEvent,
+  listUpcomingEvents,
+  getEventById,
+  searchEvents,
+  updateEvent,
+  deleteEvent,
+  addEventSeats,
+};

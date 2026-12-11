@@ -1,11 +1,4 @@
-import type { Document } from 'mongodb';
-
-export interface CollectionSchema {
-  name: string;
-  validator: Document;
-}
-
-export const USER_VALIDATOR: Document = {
+const USER_VALIDATOR = {
   $jsonSchema: {
     bsonType: 'object',
     required: ['email', 'password_hash', 'role', 'created_at'],
@@ -18,7 +11,7 @@ export const USER_VALIDATOR: Document = {
   },
 };
 
-export const EVENT_VALIDATOR: Document = {
+const EVENT_VALIDATOR = {
   $jsonSchema: {
     bsonType: 'object',
     required: [
@@ -46,7 +39,7 @@ export const EVENT_VALIDATOR: Document = {
   },
 };
 
-export const BOOKING_VALIDATOR: Document = {
+const BOOKING_VALIDATOR = {
   $jsonSchema: {
     bsonType: 'object',
     required: [
@@ -68,8 +61,15 @@ export const BOOKING_VALIDATOR: Document = {
   },
 };
 
-export const COLLECTION_SCHEMAS: CollectionSchema[] = [
+const COLLECTION_SCHEMAS = [
   { name: 'users', validator: USER_VALIDATOR },
   { name: 'events', validator: EVENT_VALIDATOR },
   { name: 'bookings', validator: BOOKING_VALIDATOR },
 ];
+
+module.exports = {
+  USER_VALIDATOR,
+  EVENT_VALIDATOR,
+  BOOKING_VALIDATOR,
+  COLLECTION_SCHEMAS,
+};

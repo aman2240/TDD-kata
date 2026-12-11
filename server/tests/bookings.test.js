@@ -1,21 +1,21 @@
-import jwt, { type JwtPayload } from 'jsonwebtoken';
-import { ObjectId } from 'mongodb';
-import request from 'supertest';
-import { createApp } from '../src/app';
-import { config } from '../src/config';
-import { closeMongo, connectMongo, databaseNameFromUri, getDb } from '../src/db/pool';
-import { dropAllCollections, runMigrations } from '../src/db/migrate';
+const jwt = require('jsonwebtoken');
+const { ObjectId } = require('mongodb');
+const request = require('supertest');
+const { createApp } = require('../src/app');
+const { config } = require('../src/config');
+const { closeMongo, connectMongo, databaseNameFromUri, getDb } = require('../src/db/pool');
+const { dropAllCollections, runMigrations } = require('../src/db/migrate');
 
 const uri = process.env.TEST_MONGODB_URI;
 const app = createApp();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function futureDate(days: number): string {
+function futureDate(days) {
   return new Date(Date.now() + days * DAY_MS).toISOString();
 }
 
-function pastDate(days: number): string {
+function pastDate(days) {
   return new Date(Date.now() - days * DAY_MS).toISOString();
 }
 
@@ -32,11 +32,11 @@ function baseEvent() {
   };
 }
 
-let adminToken: string;
-let customerToken: string;
-let otherCustomerToken: string;
+let adminToken;
+let customerToken;
+let otherCustomerToken;
 
-async function tokenForRole(role: 'admin' | 'customer'): Promise<string> {
+async function tokenForRole(role) {
   const email = `${role}-${Date.now()}-${Math.random().toString(16).slice(2)}@example.com`;
   const password = 'supersecret123';
 
@@ -50,40 +50,40 @@ async function tokenForRole(role: 'admin' | 'customer'): Promise<string> {
   return login.body.token;
 }
 
-function userIdFromToken(token: string): string {
-  const payload = jwt.verify(token, config.jwtSecret) as JwtPayload;
+function userIdFromToken(token) {
+  const payload = jwt.verify(token, config.jwtSecret);
   return String(payload.sub);
 }
 
-async function createEvent(overrides: Record<string, unknown> = {}) {
+async function createEvent(overrides = {}) {
   return request(app)
     .post('/api/events')
     .set('Authorization', `Bearer ${adminToken}`)
     .send({ ...baseEvent(), ...overrides });
 }
 
-async function updateEvent(id: string, overrides: Record<string, unknown>) {
+async function updateEvent(id, overrides) {
   return request(app)
     .put(`/api/events/${id}`)
     .set('Authorization', `Bearer ${adminToken}`)
     .send(overrides);
 }
 
-async function book(eventId: string, ticketCount: unknown, token = customerToken) {
+async function book(eventId, ticketCount, token = customerToken) {
   return request(app)
     .post(`/api/events/${eventId}/book`)
     .set('Authorization', `Bearer ${token}`)
     .send({ ticket_count: ticketCount });
 }
 
-async function addSeats(eventId: string, seats: unknown, token = adminToken) {
+async function addSeats(eventId, seats, token = adminToken) {
   return request(app)
     .post(`/api/events/${eventId}/add-seats`)
     .set('Authorization', `Bearer ${token}`)
     .send({ seats });
 }
 
-async function cancelBooking(bookingId: string, token = customerToken) {
+async function cancelBooking(bookingId, token = customerToken) {
   return request(app)
     .post(`/api/bookings/${bookingId}/cancel`)
     .set('Authorization', `Bearer ${token}`);
@@ -93,9 +93,9 @@ async function myBookings(token = customerToken) {
   return request(app).get('/api/bookings/me').set('Authorization', `Bearer ${token}`);
 }
 
-async function availableSeats(eventId: string): Promise<number> {
+async function availableSeats(eventId) {
   const event = await getDb().collection('events').findOne({ _id: new ObjectId(eventId) });
-  return event!.available_seats;
+  return event.available_seats;
 }
 
 beforeAll(async () => {
@@ -151,11 +151,11 @@ describe('POST /api/events/:id/book', () => {
     const stored = await getDb()
       .collection('bookings')
       .findOne({ _id: new ObjectId(response.body.booking.id) });
-    expect(stored!.user_id.toHexString()).toBe(userIdFromToken(customerToken));
-    expect(stored!.event_id.toHexString()).toBe(eventId);
-    expect(stored!.ticket_count).toBe(2);
-    expect(stored!.total_price).toBe(100);
-    expect(stored!.status).toBe('confirmed');
+    expect(stored.user_id.toHexString()).toBe(userIdFromToken(customerToken));
+    expect(stored.event_id.toHexString()).toBe(eventId);
+    expect(stored.ticket_count).toBe(2);
+    expect(stored.total_price).toBe(100);
+    expect(stored.status).toBe('confirmed');
     expect(await availableSeats(eventId)).toBe(98);
   });
 
@@ -247,7 +247,7 @@ describe('POST /api/events/:id/book', () => {
     const storedFirst = await getDb()
       .collection('bookings')
       .findOne({ _id: new ObjectId(first.body.booking.id) });
-    expect(storedFirst!.total_price).toBe(100);
+    expect(storedFirst.total_price).toBe(100);
   });
 });
 
@@ -316,7 +316,7 @@ describe('GET /api/bookings/me', () => {
     expect(response.status).toBe(200);
     expect(response.body.bookings).toHaveLength(2);
     expect(
-      response.body.bookings.map((booking: { event: { name: string } }) => booking.event.name)
+      response.body.bookings.map((booking) => booking.event.name)
     ).toEqual(['Second Event', 'First Event']);
     expect(response.body.bookings[0]).toMatchObject({
       ticket_count: 2,
@@ -373,7 +373,7 @@ describe('POST /api/bookings/:id/cancel', () => {
     const stored = await getDb()
       .collection('bookings')
       .findOne({ _id: new ObjectId(booked.body.booking.id) });
-    expect(stored!.status).toBe('cancelled');
+    expect(stored.status).toBe('cancelled');
   });
 
   it('prevents a double cancellation from restoring seats twice', async () => {
@@ -405,7 +405,7 @@ describe('POST /api/bookings/:id/cancel', () => {
     const stored = await getDb()
       .collection('bookings')
       .findOne({ _id: new ObjectId(booked.body.booking.id) });
-    expect(stored!.status).toBe('confirmed');
+    expect(stored.status).toBe('confirmed');
   });
 
   it('rejects cancellation after the event has started', async () => {

@@ -1,8 +1,7 @@
-import type { Db, Document } from 'mongodb';
-import { getDb } from './pool';
-import { COLLECTION_SCHEMAS } from './schema';
+const { getDb } = require('./pool');
+const { COLLECTION_SCHEMAS } = require('./schema');
 
-async function ensureCollection(db: Db, name: string, validator: Document): Promise<void> {
+async function ensureCollection(db, name, validator) {
   const exists = await db.listCollections({ name }, { nameOnly: true }).hasNext();
 
   if (!exists) {
@@ -22,7 +21,7 @@ async function ensureCollection(db: Db, name: string, validator: Document): Prom
   });
 }
 
-export async function runMigrations(db: Db = getDb()): Promise<void> {
+async function runMigrations(db = getDb()) {
   for (const schema of COLLECTION_SCHEMAS) {
     await ensureCollection(db, schema.name, schema.validator);
   }
@@ -46,10 +45,12 @@ export async function runMigrations(db: Db = getDb()): Promise<void> {
   await db.collection('bookings').createIndex({ event_id: 1 }, { name: 'bookings_event_id' });
 }
 
-export async function dropAllCollections(db: Db = getDb()): Promise<void> {
+async function dropAllCollections(db = getDb()) {
   const collections = await db.listCollections({}, { nameOnly: true }).toArray();
 
   for (const collection of collections) {
     await db.collection(collection.name).drop();
   }
 }
+
+module.exports = { runMigrations, dropAllCollections };

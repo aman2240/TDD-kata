@@ -1,8 +1,8 @@
-import { config } from '../config';
-import { connectMongo, closeMongo } from '../db/pool';
-import { runMigrations } from '../db/migrate';
+const { config } = require('../config');
+const { connectMongo, closeMongo } = require('../db/pool');
+const { runMigrations } = require('../db/migrate');
 
-async function main(): Promise<void> {
+async function main() {
   const db = await connectMongo(config.mongodbUri);
   await runMigrations(db);
   console.log(`Database schema is ready in "${db.databaseName}".`);

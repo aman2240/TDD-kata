@@ -1,10 +1,10 @@
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import request from 'supertest';
-import { createApp } from '../src/app';
-import { config } from '../src/config';
-import { closeMongo, connectMongo, databaseNameFromUri, getDb } from '../src/db/pool';
-import { dropAllCollections, runMigrations } from '../src/db/migrate';
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const request = require('supertest');
+const { createApp } = require('../src/app');
+const { config } = require('../src/config');
+const { closeMongo, connectMongo, databaseNameFromUri, getDb } = require('../src/db/pool');
+const { dropAllCollections, runMigrations } = require('../src/db/migrate');
 
 const uri = process.env.TEST_MONGODB_URI;
 const app = createApp();
@@ -41,7 +41,7 @@ afterAll(async () => {
   await closeMongo();
 });
 
-async function registerUser(overrides: Record<string, unknown> = {}) {
+async function registerUser(overrides = {}) {
   return request(app)
     .post('/api/auth/register')
     .send({ ...validUser, ...overrides });
@@ -64,10 +64,10 @@ describe('POST /api/auth/register', () => {
 
     const stored = await getDb().collection('users').findOne({ email: validUser.email });
     expect(stored).not.toBeNull();
-    expect(stored!.password_hash).not.toBe(validUser.password);
-    expect(await bcrypt.compare(validUser.password, stored!.password_hash)).toBe(true);
+    expect(stored.password_hash).not.toBe(validUser.password);
+    expect(await bcrypt.compare(validUser.password, stored.password_hash)).toBe(true);
 
-    const payload = jwt.verify(response.body.token, config.jwtSecret) as jwt.JwtPayload;
+    const payload = jwt.verify(response.body.token, config.jwtSecret);
     expect(payload.sub).toBe(response.body.user.id);
     expect(payload.email).toBe(validUser.email);
     expect(payload.role).toBe('customer');
@@ -122,7 +122,7 @@ describe('POST /api/auth/register', () => {
     expect(response.body.user.role).toBe('customer');
 
     const stored = await getDb().collection('users').findOne({ email: validUser.email });
-    expect(stored!.role).toBe('customer');
+    expect(stored.role).toBe('customer');
   });
 });
 
@@ -141,7 +141,7 @@ describe('POST /api/auth/login', () => {
     });
     expect(response.body.token).toEqual(expect.any(String));
 
-    const payload = jwt.verify(response.body.token, config.jwtSecret) as jwt.JwtPayload;
+    const payload = jwt.verify(response.body.token, config.jwtSecret);
     expect(payload.sub).toBe(response.body.user.id);
     expect(payload.email).toBe(validUser.email);
     expect(payload.role).toBe('customer');

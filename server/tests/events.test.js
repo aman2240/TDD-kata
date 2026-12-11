@@ -1,19 +1,19 @@
-import { ObjectId } from 'mongodb';
-import request from 'supertest';
-import { createApp } from '../src/app';
-import { closeMongo, connectMongo, databaseNameFromUri, getDb } from '../src/db/pool';
-import { dropAllCollections, runMigrations } from '../src/db/migrate';
+const { ObjectId } = require('mongodb');
+const request = require('supertest');
+const { createApp } = require('../src/app');
+const { closeMongo, connectMongo, databaseNameFromUri, getDb } = require('../src/db/pool');
+const { dropAllCollections, runMigrations } = require('../src/db/migrate');
 
 const uri = process.env.TEST_MONGODB_URI;
 const app = createApp();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function futureDate(days: number): string {
+function futureDate(days) {
   return new Date(Date.now() + days * DAY_MS).toISOString();
 }
 
-function pastDate(days: number): string {
+function pastDate(days) {
   return new Date(Date.now() - days * DAY_MS).toISOString();
 }
 
@@ -30,10 +30,10 @@ function baseEvent() {
   };
 }
 
-let adminToken: string;
-let customerToken: string;
+let adminToken;
+let customerToken;
 
-async function tokenForRole(role: 'admin' | 'customer'): Promise<string> {
+async function tokenForRole(role) {
   const email = `${role}-${Date.now()}-${Math.random().toString(16).slice(2)}@example.com`;
   const password = 'supersecret123';
 
@@ -47,14 +47,14 @@ async function tokenForRole(role: 'admin' | 'customer'): Promise<string> {
   return login.body.token;
 }
 
-async function createEvent(overrides: Record<string, unknown> = {}, token = adminToken) {
+async function createEvent(overrides = {}, token = adminToken) {
   return request(app)
     .post('/api/events')
     .set('Authorization', `Bearer ${token}`)
     .send({ ...baseEvent(), ...overrides });
 }
 
-async function updateEvent(id: string, overrides: Record<string, unknown>, token = adminToken) {
+async function updateEvent(id, overrides, token = adminToken) {
   return request(app)
     .put(`/api/events/${id}`)
     .set('Authorization', `Bearer ${token}`)
@@ -176,7 +176,7 @@ describe('GET /api/events', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.events).toHaveLength(2);
-    expect(response.body.events.map((event: { name: string }) => event.name)).toEqual([
+    expect(response.body.events.map((event) => event.name)).toEqual([
       'Sooner',
       'Later',
     ]);
@@ -254,7 +254,7 @@ describe('GET /api/events/search', () => {
     const response = await request(app).get('/api/events/search').query({ name: 'jazz' });
 
     expect(response.status).toBe(200);
-    expect(response.body.events.map((event: { code: string }) => event.code)).toEqual(['EVT-JAZZ']);
+    expect(response.body.events.map((event) => event.code)).toEqual(['EVT-JAZZ']);
   });
 
   it('filters by venue using a case-insensitive partial match', async () => {
@@ -263,7 +263,7 @@ describe('GET /api/events/search', () => {
     const response = await request(app).get('/api/events/search').query({ venue: 'blue' });
 
     expect(response.status).toBe(200);
-    expect(response.body.events.map((event: { code: string }) => event.code)).toEqual([
+    expect(response.body.events.map((event) => event.code)).toEqual([
       'EVT-JAZZ',
       'EVT-ROCK',
     ]);
@@ -275,7 +275,7 @@ describe('GET /api/events/search', () => {
     const response = await request(app).get('/api/events/search').query({ category: 'music' });
 
     expect(response.status).toBe(200);
-    expect(response.body.events.map((event: { code: string }) => event.code)).toEqual([
+    expect(response.body.events.map((event) => event.code)).toEqual([
       'EVT-JAZZ',
       'EVT-ROCK',
     ]);
@@ -290,7 +290,7 @@ describe('GET /api/events/search', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.body.events.map((event: { code: string }) => event.code)).toEqual(['EVT-TECH']);
+    expect(response.body.events.map((event) => event.code)).toEqual(['EVT-TECH']);
   });
 
   it('filters by an inclusive price range', async () => {
@@ -302,7 +302,7 @@ describe('GET /api/events/search', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(response.body.events.map((event: { code: string }) => event.code)).toEqual(['EVT-ROCK']);
+    expect(response.body.events.map((event) => event.code)).toEqual(['EVT-ROCK']);
   });
 
   it('combines filters', async () => {
@@ -313,7 +313,7 @@ describe('GET /api/events/search', () => {
       .query({ category: 'music', minPrice: 70 });
 
     expect(response.status).toBe(200);
-    expect(response.body.events.map((event: { code: string }) => event.code)).toEqual(['EVT-ROCK']);
+    expect(response.body.events.map((event) => event.code)).toEqual(['EVT-ROCK']);
   });
 
   it('returns an empty list when nothing matches', async () => {

@@ -1,15 +1,8 @@
-import type { NextFunction, Request, Response } from 'express';
-import jwt, { type JwtPayload } from 'jsonwebtoken';
-import { config } from '../config';
-import { HttpError } from '../errors/http-error';
-import type { UserRole } from '../types/user';
+const jwt = require('jsonwebtoken');
+const { config } = require('../config');
+const { HttpError } = require('../errors/http-error');
 
-export interface AuthClaims extends JwtPayload {
-  email?: string;
-  role?: UserRole;
-}
-
-function readBearerToken(req: Request): string {
+function readBearerToken(req) {
   const header = req.headers.authorization;
 
   if (!header || !header.startsWith('Bearer ')) {
@@ -25,17 +18,17 @@ function readBearerToken(req: Request): string {
   return token;
 }
 
-function authenticate(req: Request): AuthClaims {
+function authenticate(req) {
   const token = readBearerToken(req);
 
   try {
-    return jwt.verify(token, config.jwtSecret) as AuthClaims;
+    return jwt.verify(token, config.jwtSecret);
   } catch {
     throw new HttpError('Invalid or expired token.', 401);
   }
 }
 
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+function requireAuth(req, res, next) {
   try {
     res.locals.auth = authenticate(req);
     next();
@@ -44,7 +37,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
   }
 }
 
-export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
+function requireAdmin(req, res, next) {
   try {
     const claims = authenticate(req);
 
@@ -58,3 +51,5 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
     next(error);
   }
 }
+
+module.exports = { requireAuth, requireAdmin };

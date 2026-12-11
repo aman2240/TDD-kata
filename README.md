@@ -4,21 +4,21 @@ Full-stack Event Ticket Booking System (Incubyte assessment), built feature by f
 
 ## Stack
 
-- Backend: Node.js, TypeScript, Express, MongoDB Atlas (no in-memory databases)
+- Backend: Node.js, Express, MongoDB Atlas (no in-memory databases), written in plain CommonJS JavaScript
 - Frontend: React, Vite, Tailwind CSS, React Router
 - Authentication: JWT-based register and login
 
 ## Folder structure
 
 ```
-server/                 backend — Express + TypeScript + MongoDB driver, Jest tests
-  src/app.ts            Express app factory
-  src/index.ts          server bootstrap (connects to MongoDB, starts listening)
-  src/config.ts         environment configuration
-  src/db/pool.ts        MongoDB connection manager
-  src/db/schema.ts      collection validators
-  src/db/migrate.ts     collection/index migration runner
-  src/scripts/migrate.ts  migration CLI entrypoint
+server/                 backend — Express + Node.js + MongoDB driver, Jest tests
+  src/app.js            Express app factory
+  src/index.js          server bootstrap (connects to MongoDB, starts listening)
+  src/config.js         environment configuration
+  src/db/pool.js        MongoDB connection manager
+  src/db/schema.js      collection validators
+  src/db/migrate.js     collection/index migration runner
+  src/scripts/migrate.js  migration CLI entrypoint
   tests/                Jest integration tests
 client/                 frontend — React + Vite + Tailwind CSS + React Router
   src/components/       shared layout components
@@ -87,9 +87,8 @@ returns `409`.
 
 ## Scripts (server)
 
-- `npm run dev` — start dev server (ts-node-dev)
-- `npm run build` — TypeScript build
-- `npm start` — run built server
+- `npm run dev` — start the server with `node --watch` (auto-restart on changes)
+- `npm start` — run the server directly with Node.js
 - `npm test` — run Jest
 - `npm run migrate` — create collections, validators, and indexes
 

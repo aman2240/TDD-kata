@@ -1,6 +1,6 @@
-import { Router } from 'express';
-import { requireAdmin, requireAuth } from '../middleware/auth.middleware';
-import {
+const { Router } = require('express');
+const { requireAdmin, requireAuth } = require('../middleware/auth.middleware');
+const {
   addEventSeats,
   createEvent,
   deleteEvent,
@@ -8,10 +8,10 @@ import {
   listUpcomingEvents,
   searchEvents,
   updateEvent,
-} from '../services/event.service';
-import { bookTickets } from '../services/booking.service';
+} = require('../services/event.service');
+const { bookTickets } = require('../services/booking.service');
 
-export const eventRouter = Router();
+const eventRouter = Router();
 
 eventRouter.get('/search', async (req, res, next) => {
   try {
@@ -84,3 +84,5 @@ eventRouter.post('/:id/add-seats', requireAdmin, async (req, res, next) => {
     next(error);
   }
 });
+
+module.exports = { eventRouter };
