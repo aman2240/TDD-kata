@@ -57,11 +57,22 @@ cancelling bookings when a user or event is removed) is handled at the applicati
 - `GET /api/health` — health check
 - `POST /api/auth/register` — create a customer account, hash the password, and return a JWT
 - `POST /api/auth/login` — verify credentials and return a JWT
+- `POST /api/events` — create an event (admin token required)
+- `GET /api/events` — list upcoming events ordered by date
+- `GET /api/events/search` — search events with optional filters
+- `PUT /api/events/:id` — update an event (admin token required)
+- `DELETE /api/events/:id` — delete an event and its bookings (admin token required)
 
 Both auth endpoints accept `{ "email": "...", "password": "..." }`. Registration requires a valid
 email and a password of at least 8 characters. Public registration always creates a `customer`
 account; admin accounts are provisioned separately. Tokens are signed with `JWT_SECRET` and expire
 after `JWT_EXPIRES_IN` (default `1d`).
+
+Admin routes require an `Authorization: Bearer <token>` header whose JWT belongs to an admin.
+Event codes are trimmed, uppercased, and unique. `GET /api/events/search` supports `name`, `venue`,
+`category`, `from`, `to`, `minPrice`, and `maxPrice` query parameters; name and venue use
+case-insensitive partial matching, category uses case-insensitive exact matching, and date/price
+ranges are inclusive.
 
 ## Scripts (server)
 

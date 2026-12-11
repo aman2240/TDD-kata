@@ -1,6 +1,7 @@
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+import { HttpError } from './errors/http-error';
 import { authRouter } from './routes/auth.routes';
-import { AuthError } from './services/auth.service';
+import { eventRouter } from './routes/event.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -12,13 +13,14 @@ export function createApp(): Express {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/events', eventRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found.' });
   });
 
   app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    if (error instanceof AuthError) {
+    if (error instanceof HttpError) {
       res.status(error.statusCode).json({ error: error.message });
       return;
     }

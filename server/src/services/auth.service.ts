@@ -3,18 +3,16 @@ import jwt, { type SignOptions } from 'jsonwebtoken';
 import { MongoServerError, type WithId } from 'mongodb';
 import { config } from '../config';
 import { getDb } from '../db/pool';
+import { HttpError } from '../errors/http-error';
 import type { PublicUser, UserDocument } from '../types/user';
 
 const BCRYPT_ROUNDS = 10;
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export class AuthError extends Error {
-  constructor(
-    message: string,
-    public readonly statusCode: number
-  ) {
-    super(message);
+export class AuthError extends HttpError {
+  constructor(message: string, statusCode: number) {
+    super(message, statusCode);
     this.name = 'AuthError';
   }
 }
